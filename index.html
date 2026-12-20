@@ -119,7 +119,7 @@ label.chk input{width:20px;height:20px}
 </div>
 
 <div class="edit-only">
-<label class="chk"><input type="checkbox" id="withph" checked>写真もQRに入れる（小さなドット絵になります）</label>
+<label class="chk"><input type="checkbox" id="withph">写真もQRに入れる（小さなドット絵になります。QRが細かくなり、読み取りにくくなることがあります）</label>
 <div class="bar">
 <button class="main" id="go">完成！QRをつくる</button>
 <button id="clr">ぜんぶ消す</button>
@@ -244,7 +244,7 @@ const load = () => {
     if (!d) return;
     K.forEach((k, i) => { if (d.v[i] != null && !$(k).value) $(k).value = d.v[i]; });
     if (d.p) { photo = fromB64(d.p); showPhoto(photo); }
-    $("withph").checked = d.w !== false;
+    $("withph").checked = d.w === true;
   } catch (e) {}
 };
 
