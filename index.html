@@ -28,13 +28,13 @@ main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
 h1{margin:0 0 12px;font-size:34px;line-height:1.05;color:#fff;-webkit-text-stroke:1.5px var(--blue);paint-order:stroke;text-shadow:3px 3px 0 var(--blue)}
 .hearts{position:absolute;right:18px;top:12px;width:72px}
 .box{background:var(--box);border-radius:18px;padding:16px}
-.top{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px;align-items:start}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:14px;align-items:start}
 .f{display:block;margin-bottom:10px}
 .f>span{display:block;font-size:14px;color:var(--ink)}
 .f small{font-size:13px}
 input,textarea{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;outline:0;width:100%}
 .line{border-bottom:2px dotted var(--pink);padding:4px 2px}
-.photo{aspect-ratio:1;border:3px solid var(--pink);border-radius:6px;background:light-dark(#eaf5ff,#22305a);display:grid;place-items:center;overflow:hidden;position:relative;cursor:pointer}
+.photo{aspect-ratio:3/4;border:3px solid var(--pink);border-radius:6px;background:light-dark(#eaf5ff,#22305a);display:grid;place-items:center;overflow:hidden;position:relative;cursor:pointer}
 .photo img{width:100%;height:100%;object-fit:cover}
 .photo em{font-style:normal;font-size:13px;color:var(--soft);text-align:center;padding:6px}
 .photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
@@ -265,13 +265,16 @@ const strip = b => {
 };
 async function shrink(file, budget) {
   const bmp = await createImageBitmap(file);
-  const m = Math.min(bmp.width, bmp.height);
+  // centre crop to 3:4 portrait, then pick the largest size / best quality that fits the budget
+  let sw = bmp.width, sh = sw * 4 / 3;
+  if (sh > bmp.height) { sh = bmp.height; sw = sh * 3 / 4; }
+  const sx = (bmp.width - sw) / 2, sy = (bmp.height - sh) / 2;
   let best = null;
-  for (const [size, q] of [[96, .35], [80, .35], [72, .35], [64, .35], [56, .35], [48, .3], [40, .3], [32, .3]]) {
-    const c = document.createElement("canvas"); c.width = c.height = size;
+  for (const [w, q] of [[120, .55], [108, .5], [96, .5], [96, .4], [84, .4], [72, .4], [60, .35], [48, .3], [36, .3]]) {
+    const c = document.createElement("canvas"); c.width = w; c.height = Math.round(w * 4 / 3);
     const x = c.getContext("2d");
     x.imageSmoothingQuality = "high";
-    x.drawImage(bmp, (bmp.width - m) / 2, (bmp.height - m) / 2, m, m, 0, 0, size, size);
+    x.drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height);
     const b = await new Promise(r => c.toBlob(r, "image/jpeg", q));
     best = strip(new Uint8Array(await b.arrayBuffer()));
     if (best.length <= budget) break;
@@ -282,7 +285,7 @@ let srcFile = null;
 $("phf").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
   srcFile = f;
-  try { photo = await shrink(f, 850); showPhoto(photo); $("withph").checked = true; save(); } catch (err) {}
+  try { photo = await shrink(f, 1500); showPhoto(photo); $("withph").checked = true; save(); } catch (err) {}
   e.target.value = "";
 });
 
@@ -296,11 +299,11 @@ $("go").addEventListener("click", async () => {
   if (!$("name").value.trim()) { $("name").focus(); $("name").placeholder = "なまえを書いてね"; return; }
   let h = await pack($("withph").checked);
   let warn = "";
-  if (h.length > 1900 && photo && srcFile && $("withph").checked) {
-    photo = await shrink(srcFile, 500); showPhoto(photo); save();
+  if (h.length > 2500 && photo && srcFile && $("withph").checked) {
+    photo = await shrink(srcFile, 900); showPhoto(photo); save();
     h = await pack($("withph").checked);
   }
-  if (h.length > 2300) { h = await pack(false); warn = "文字が多いので写真は外してQRにしました。"; }
+  if (h.length > 2850) { h = await pack(false); warn = "文字が多いので写真は外してQRにしました。"; }
   const url = base() + "#" + h;
   $("err").textContent = "";
   try { $("qr").src = qr(url, "L"); }
