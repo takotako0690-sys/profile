@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Profile プロフ帳</title>
+<meta name="claude:search" content="パステルピンクとブルーのレトロなプロフ帳。空欄にお名前や活動内容を書き込んで完成させると、読み取るだけで閲覧用プロフィールが開くQRコードが作れます。自己紹介カード、プロフィール帳、名刺代わりのQR。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbe3f1,#24163a);
+--card:light-dark(linear-gradient(160deg,#cfe6fb 0%,#e9d9f6 45%,#fcd3e9 100%),linear-gradient(160deg,#2c3c6e 0%,#43306a 50%,#6a2f5c 100%));
+--box:light-dark(#ffffff,#1d1530);
+--ink:light-dark(#3d3466,#f3ecff);
+--soft:light-dark(#8a80b3,#b9addf);
+--blank:light-dark(#efedf8,#2d2448);
+--pink:light-dark(#f2559b,#ff7cb6);
+--blue:light-dark(#3b9bdc,#7cc3ff);
+--gold:#f3b33d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.pop{font-family:"Mochiy Pop One","M PLUS Rounded 1c",sans-serif;font-weight:400}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+.card{position:relative;background:var(--card);border-radius:28px;padding:24px 20px 24px 44px;box-shadow:0 14px 40px light-dark(#e3a8cc66,#0008)}
+.card::before{content:"";position:absolute;left:12px;top:40px;bottom:40px;width:18px;background:radial-gradient(circle at 9px 9px,var(--bg) 8px,transparent 9px) 0 0/18px 76px repeat-y}
+h1{margin:0 0 12px;font-size:34px;line-height:1.05;color:#fff;-webkit-text-stroke:1.5px var(--blue);paint-order:stroke;text-shadow:3px 3px 0 var(--blue)}
+.hearts{position:absolute;right:18px;top:12px;width:72px}
+.box{background:var(--box);border-radius:18px;padding:16px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px;align-items:start}
+.f{display:block;margin-bottom:10px}
+.f>span{display:block;font-size:14px;color:var(--ink)}
+.f small{font-size:13px}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;outline:0;width:100%}
+.line{border-bottom:2px dotted var(--pink);padding:4px 2px}
+.photo{aspect-ratio:1;border:3px solid var(--pink);border-radius:6px;background:light-dark(#eaf5ff,#22305a);display:grid;place-items:center;overflow:hidden;position:relative;cursor:pointer}
+.photo img{width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.photo em{font-style:normal;font-size:13px;color:var(--soft);text-align:center;padding:6px}
+.photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.sent{margin:18px 0 6px;font-size:16px;line-height:2.4}
+.b{display:inline-block;vertical-align:middle;background:var(--blank);border-radius:999px;padding:2px 12px;margin:0 4px;line-height:1.6}
+.b input{width:100%}
+.w3{width:4.2em}.w8{width:9em}.w6{width:7em}.wf{width:calc(100% - 8px);display:block;margin:6px 4px}
+.end{text-align:right;margin:4px 0 0;font-size:17px}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:22px}
+.tag{display:inline-block;background:var(--pink);color:#fff;border-radius:6px;padding:4px 16px;margin:-30px 0 12px;font-size:14px}
+.row{display:flex;gap:10px;align-items:center;background:var(--blank);border-radius:12px;padding:6px 10px;margin-bottom:8px}
+.row b{font-size:13px;color:var(--soft);flex:none}
+.row.big b{font:20px "Mochiy Pop One";color:var(--gold);-webkit-text-stroke:1px #b67a16}
+.row.big:nth-child(4) b{color:#9fb7c9;-webkit-text-stroke-color:#5f7b90}
+.row.big:nth-child(5) b{color:#e59a6a;-webkit-text-stroke-color:#a65b2c}
+textarea{resize:vertical;min-height:4.4em}
+.fun h2{text-align:center;margin:0 0 10px;font-size:20px;color:var(--pink)}
+.fun h2 small{display:block;font:13px "M PLUS Rounded 1c";color:var(--ink)}
+.out{display:none;white-space:pre-wrap;overflow-wrap:anywhere}
+body.view input:not([type=file]),body.view textarea{display:none}
+body.view .out{display:inline}
+body.view .wf .out,body.view .row .out,body.view .f .out{display:block}
+body.view .photo{cursor:default}body.view .photo input{display:none}
+body.view .edit-only{display:none}body.view #phm{visibility:hidden}
+.view-only{display:none}body.view .view-only{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+button,.btn{font:inherit;font-size:16px;min-height:44px;padding:10px 20px;border-radius:999px;border:2px solid var(--pink);background:var(--box);color:var(--pink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.main{background:var(--pink);color:#fff;flex:1 1 220px;font-family:"Mochiy Pop One";font-size:18px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+label.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--soft);margin-top:12px}
+label.chk input{width:20px;height:20px}
+.site{margin-top:32px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+.site img,.qrimg{background:#fff;padding:6px;border-radius:12px;width:100%;image-rendering:pixelated}
+.site p{margin:0;font-size:14px}
+.site h2{margin:0 0 4px;font-size:18px}
+#ov{position:fixed;inset:0;background:#0007;display:none;place-items:center;padding:16px;z-index:9}
+#ov.on{display:grid}
+.modal{background:var(--box);border-radius:24px;padding:22px;max-width:380px;width:100%;text-align:center;max-height:100%;overflow:auto}
+.modal h2{margin:0 0 6px;color:var(--pink);font-size:24px}
+.modal p{font-size:14px;margin:8px 0}
+.modal .bar{justify-content:center}
+.mq{margin:24px auto 0}
+#lk{font-size:13px;background:var(--blank);border-radius:8px;padding:8px;width:100%}
+.note{font-size:13px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main>
+<div class="card" id="card">
+<svg class="hearts" viewBox="0 0 18 13" shape-rendering="crispEdges" aria-hidden="true"><g fill="#f78cc8"><path d="M1 1h3v1h1V1h3v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1z"/></g><g fill="#fbb0da" transform="translate(9 4)"><path d="M1 1h2v1h1V1h2v1h1v2H6v1H5v1H4v1H3V6H2V5H1V4H0V2h1z"/></g><path fill="#fff" d="M2 2h1v1H2zM10 6h1v1h-1z"/></svg>
+<h1>My Profile</h1>
+
+<div class="box top">
+<div>
+<label class="f"><span>なまえ</span><div class="line"><input id="name" maxlength="30" autocomplete="off"><span class="out" data-for="name"></span></div></label>
+<label class="f"><span>だんたいめい</span><div class="line"><input id="org" maxlength="40"><span class="out" data-for="org"></span></div></label>
+<label class="f"><span><small>SNS（シェアしたいひと）</small></span><div class="line"><input id="sns" maxlength="60" placeholder="@example"><span class="out" data-for="sns"></span></div></label>
+</div>
+<label class="photo" id="ph"><em id="phm">写真を<br>えらぶ</em><img id="phi" alt="プロフィール写真" hidden><input type="file" id="phf" accept="image/*" aria-label="写真をえらぶ"></label>
+</div>
+
+<p class="sent">私は<span class="b w3"><input id="yrs" maxlength="4" inputmode="numeric" aria-label="年数"><span class="out" data-for="yrs"></span></span>年間<span class="b w8"><input id="place" maxlength="30" aria-label="活動場所"><span class="out" data-for="place"></span></span>で活動していて、<span class="b w6"><input id="field" maxlength="20" aria-label="分野"><span class="out" data-for="field"></span></span>の分野で、具体的には<span class="b wf"><input id="detail" maxlength="60" aria-label="具体的な活動"><span class="out" data-for="detail"></span></span>をしているよ。主に<span class="b wf"><input id="skill" maxlength="60" aria-label="得意なこと"><span class="out" data-for="skill"></span></span>が得意だよ！</p>
+<p class="end pop">よろしくね❣️</p>
+
+<div class="duo">
+<div class="box" style="margin-top:14px">
+<span class="tag">活動していて嬉しいこと</span>
+<div class="row"><b>1</b><input id="h1" maxlength="40" aria-label="嬉しいこと1"><span class="out" data-for="h1"></span></div>
+<div class="row"><b>2</b><input id="h2" maxlength="40" aria-label="嬉しいこと2"><span class="out" data-for="h2"></span></div>
+<div class="row"><b>3</b><input id="h3" maxlength="40" aria-label="嬉しいこと3"><span class="out" data-for="h3"></span></div>
+<div class="row"><textarea id="hn" maxlength="120" placeholder="ひとこと" aria-label="ひとこと"></textarea><span class="out" data-for="hn"></span></div>
+</div>
+<div class="box fun">
+<h2><small>楽しかった活動</small>Top 3</h2>
+<div class="row big"><b>1</b><input id="t1" maxlength="40" aria-label="1位"><span class="out" data-for="t1"></span></div>
+<div class="row big"><b>2</b><input id="t2" maxlength="40" aria-label="2位"><span class="out" data-for="t2"></span></div>
+<div class="row big"><b>3</b><input id="t3" maxlength="40" aria-label="3位"><span class="out" data-for="t3"></span></div>
+</div>
+</div>
+</div>
+
+<div class="edit-only">
+<label class="chk"><input type="checkbox" id="withph" checked>写真もQRに入れる（小さなドット絵になります）</label>
+<div class="bar">
+<button class="main" id="go">完成！QRをつくる</button>
+<button id="clr">ぜんぶ消す</button>
+</div>
+<p class="note" id="err" role="alert"></p>
+<p class="note">書いた内容はこのブラウザに下書き保存されます。</p>
+<section class="site" id="site" hidden>
+<img id="siteqr" alt="このプロフ帳のQRコード">
+<div><h2 class="pop">このプロフ帳のQR</h2><p>読み取ると、空欄に書き込める編集ページが開きます。みんなに配ってね。</p></div>
+</section>
+</div>
+
+<div class="view-only">
+<section class="modal mq" id="mq" hidden>
+<h2 class="pop">できたよ！これがあなたのQR</h2>
+<img class="qrimg" id="qr" alt="閲覧用プロフィールのQRコード">
+<p>このQRを読み取ると、上のプロフィールが開きます。画像は長押しで保存してね。</p>
+<p class="note" id="warn"></p>
+<input id="lk" readonly aria-label="閲覧用リンク">
+<div class="bar"><button id="cp">リンクをコピー</button></div>
+</section>
+<div class="bar"><button class="main" id="ed">このプロフを編集する</button><button id="mine">自分のプロフもつくる</button></div>
+<p class="note">「編集する」で中身を直して、新しいQRを作り直せます。</p>
+</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const SITE = "https://claude.ai/artifact/FrikuGX6JUVjNeXk5Gifix";
+const K = ["name","org","sns","yrs","place","field","detail","skill","h1","h2","h3","hn","t1","t2","t3"];
+const $ = i => document.getElementById(i);
+const A = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const dl = L => Math.ceil(L * 8 / Math.log2(62));
+let photo = null; // Uint8Array jpeg
+
+const enc = b => {
+  let s = "";
+  for (let i = 0; i < b.length; i += 32) {
+    const c = b.subarray(i, i + 32);
+    let n = 0n;
+    for (const x of c) n = n * 256n + BigInt(x);
+    let t = "";
+    for (let k = 0; k < dl(c.length); k++) { t = A[Number(n % 62n)] + t; n /= 62n; }
+    s += t;
+  }
+  return s;
+};
+const dec = s => {
+  const out = [];
+  for (let i = 0; i < s.length;) {
+    const r = s.length - i;
+    let L = 32;
+    if (r < 43) { L = 0; for (let l = 1; l < 32; l++) if (dl(l) === r) L = l; if (!L) throw Error("bad"); }
+    const t = s.slice(i, i + dl(L)); i += dl(L);
+    let n = 0n;
+    for (const ch of t) { const v = A.indexOf(ch); if (v < 0) throw Error("bad"); n = n * 62n + BigInt(v); }
+    const c = [];
+    for (let k = 0; k < L; k++) { c.unshift(Number(n % 256n)); n /= 256n; }
+    out.push(...c);
+  }
+  return new Uint8Array(out);
+};
+const pipe = async (b, T) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(T)).arrayBuffer());
+
+async function pack(withPhoto) {
+  const j = new TextEncoder().encode(JSON.stringify(K.map(k => $(k).value.trim())));
+  const p = withPhoto && photo ? photo : new Uint8Array(0);
+  const raw = new Uint8Array(2 + j.length + p.length);
+  raw[0] = j.length >> 8; raw[1] = j.length & 255; raw.set(j, 2); raw.set(p, 2 + j.length);
+  if (self.CompressionStream) {
+    try { return "pz" + enc(await pipe(raw, new CompressionStream("deflate-raw"))); } catch (e) {}
+  }
+  return "pu" + enc(raw);
+}
+async function unpack(h) {
+  let raw = dec(h.slice(2));
+  if (h[1] === "z") raw = await pipe(raw, new DecompressionStream("deflate-raw"));
+  const n = raw[0] * 256 + raw[1];
+  const vals = JSON.parse(new TextDecoder().decode(raw.subarray(2, 2 + n)));
+  const p = raw.subarray(2 + n);
+  return { vals, photo: p.length ? p : null };
+}
+
+const showPhoto = bytes => {
+  const img = $("phi");
+  if (!bytes) { img.hidden = true; $("phm").hidden = false; return; }
+  img.src = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
+  img.hidden = false; $("phm").hidden = true;
+};
+const toB64 = b => { let s = ""; for (const x of b) s += String.fromCharCode(x); return btoa(s); };
+const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+const save = () => {
+  try {
+    localStorage.setItem("prof-draft", JSON.stringify({ v: K.map(k => $(k).value), p: photo ? toB64(photo) : "", w: $("withph").checked }));
+  } catch (e) {}
+};
+const load = () => {
+  try {
+    const d = JSON.parse(localStorage.getItem("prof-draft") || "null");
+    if (!d) return;
+    K.forEach((k, i) => { if (d.v[i] != null && !$(k).value) $(k).value = d.v[i]; });
+    if (d.p) { photo = fromB64(d.p); showPhoto(photo); }
+    $("withph").checked = d.w !== false;
+  } catch (e) {}
+};
+
+async function shrink(file, size, q) {
+  const bmp = await createImageBitmap(file);
+  const c = document.createElement("canvas"); c.width = c.height = size;
+  const x = c.getContext("2d");
+  const m = Math.min(bmp.width, bmp.height);
+  x.drawImage(bmp, (bmp.width - m) / 2, (bmp.height - m) / 2, m, m, 0, 0, size, size);
+  const b = await new Promise(r => c.toBlob(r, "image/jpeg", q));
+  return new Uint8Array(await b.arrayBuffer());
+}
+let srcFile = null;
+$("phf").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  srcFile = f;
+  try { photo = await shrink(f, 36, 0.6); showPhoto(photo); save(); } catch (err) {}
+});
+
+const qr = (text, lvl) => {
+  const q = qrcode(0, lvl); q.addData(text, "Byte"); q.make();
+  return q.createDataURL(Math.max(2, Math.floor(400 / q.getModuleCount())), 4);
+};
+const base = () => (location.protocol === "https:" && !/claude|anthropic|usercontent/.test(location.hostname)) ? location.href.split("#")[0] : SITE;
+
+$("go").addEventListener("click", async () => {
+  if (!$("name").value.trim()) { $("name").focus(); $("name").placeholder = "なまえを書いてね"; return; }
+  let h = await pack($("withph").checked);
+  let warn = "";
+  if (h.length > 1700 && photo && srcFile) {
+    photo = await shrink(srcFile, 28, 0.45); showPhoto(photo); save();
+    h = await pack($("withph").checked);
+  }
+  if (h.length > 2300) { h = await pack(false); warn = "文字が多いので写真は外してQRにしました。"; }
+  const url = base() + "#" + h;
+  $("err").textContent = "";
+  try { $("qr").src = qr(url, "L"); }
+  catch (e) {
+    if (typeof qrcode === "undefined") $("qr").removeAttribute("src"), warn = "QR画像を読み込めませんでした。リンクをコピーして使ってね。";
+    else { $("err").textContent = "文字が多すぎてQRにできませんでした。少し短くしてね。"; return; }
+  }
+  $("warn").textContent = warn;
+  $("lk").value = url;
+  made = h;
+  try { location.hash = h; } catch (e) {}
+  await route(h);
+});
+$("cp").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("lk").value); $("cp").textContent = "コピーしたよ"; }
+  catch (e) { $("lk").select(); $("cp").textContent = "選択したのでコピーしてね"; }
+  setTimeout(() => $("cp").textContent = "リンクをコピー", 2000);
+});
+$("clr").addEventListener("click", () => {
+  if ($("clr").dataset.sure !== "1") { $("clr").dataset.sure = "1"; $("clr").textContent = "本当に消す？"; setTimeout(() => { $("clr").dataset.sure = ""; $("clr").textContent = "ぜんぶ消す"; }, 3000); return; }
+  K.forEach(k => $(k).value = ""); photo = null; srcFile = null; showPhoto(null); save();
+  $("clr").dataset.sure = ""; $("clr").textContent = "ぜんぶ消す";
+});
+$("mine").addEventListener("click", () => { clearHash(); route(); });
+document.addEventListener("input", save);
+
+let draft = null, cur = null, made = "", shown = "";
+const clearHash = () => { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} if (location.hash) location.hash = ""; };
+$("ed").addEventListener("click", () => {
+  if (!cur) return;
+  K.forEach((k, i) => $(k).value = cur.vals[i] || "");
+  photo = cur.photo ? new Uint8Array(cur.photo) : null; srcFile = null;
+  draft = null; save();
+  clearHash();
+  route();
+  $("name").focus();
+});
+async function route(force) {
+  const h = typeof force === "string" ? force : location.hash.slice(1);
+  if (/^p[zu][0-9A-Za-z]+$/.test(h)) {
+    try {
+      const d = await unpack(h);
+      cur = d;
+      if (!draft) draft = { v: K.map(k => $(k).value), p: photo };
+      K.forEach((k, i) => { document.querySelector(`.out[data-for="${k}"]`).textContent = d.vals[i] || ""; });
+      showPhoto(d.photo);
+      shown = h;
+      document.body.classList.add("view");
+      $("mq").hidden = h !== made;
+      document.title = (d.vals[0] || "My Profile") + " のプロフィール";
+      scrollTo(0, 0);
+      return;
+    } catch (e) {}
+  }
+  shown = "";
+  document.body.classList.remove("view");
+  document.title = "My Profile プロフ帳";
+  if (draft) { showPhoto(draft.p); draft = null; }
+}
+addEventListener("hashchange", () => { if (location.hash.slice(1) !== shown) route(); });
+
+load();
+route();
+const s = base();
+if (/^https:\/\//.test(s)) { try { $("siteqr").src = qr(s, "M"); $("site").hidden = false; } catch (e) {} }
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
