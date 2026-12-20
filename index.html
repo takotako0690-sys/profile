@@ -123,8 +123,9 @@ label.chk input{width:20px;height:20px}
 <div class="bar">
 <button class="main" id="go">完成！QRをつくる</button>
 <button id="clr">ぜんぶ消す</button>
+<button id="tomy" hidden>マイページを見る</button>
 </div>
-<p class="note">書いた内容はこのブラウザに下書き保存されます。</p>
+<p class="note">書いた内容と完成したマイページは、このブラウザに保存されます。ページを閉じても、次に開くとマイページが出ます（「ぜんぶ消す」で消えます）。</p>
 <section class="site" id="site" hidden>
 <img id="siteqr" alt="このプロフ帳のQRコード">
 <div><h2 class="pop">このプロフ帳のQR</h2><p>読み取ると、空欄に書き込める編集ページが開きます。みんなに配ってね。</p></div>
@@ -294,6 +295,22 @@ const qr = (text, lvl) => {
   const q = qrcode(0, lvl); q.addData(text, "Byte"); q.make();
   return q.createDataURL(Math.max(2, Math.floor(400 / q.getModuleCount())), 4);
 };
+// The finished profile is kept on this device only, so closing the page still brings you back to your own page.
+const MY = "prof-mine", OK = /^p[zu][0-9A-Za-z]+$/;
+const getMine = () => {
+  try { const m = JSON.parse(localStorage.getItem(MY) || "null"); return m && OK.test(m.l) && OK.test(m.q) ? m : null; } catch (e) { return null; }
+};
+async function openMine(m, fresh) {
+  if (!fresh) {
+    $("warn").textContent = typeof m.w === "string" ? m.w : "";
+    try { $("qr").src = qr(base() + "#" + m.q, "L"); }
+    catch (e) { $("qr").removeAttribute("src"); $("warn").textContent = "QR画像を読み込めませんでした。リンクをコピーして使ってね。"; }
+  }
+  $("lk").value = base() + "#" + m.l;
+  made = m.l;
+  try { if (location.hash.slice(1) !== m.l) location.hash = m.l; } catch (e) {}
+  await route(m.l);
+}
 const base = () => (location.protocol === "https:" && !/claude|anthropic|usercontent/.test(location.hostname)) ? location.href.split("#")[0] : SITE;
 
 $("go").addEventListener("click", async () => {
@@ -319,10 +336,9 @@ $("go").addEventListener("click", async () => {
     else { $("err").textContent = "文字が多すぎてQRにできませんでした。少し短くしてね。"; return; }
   }
   $("warn").textContent = warn;
-  $("lk").value = base() + "#" + hL;
-  made = hL;
-  try { location.hash = hL; } catch (e) {}
-  await route(hL);
+  const m = { l: hL, q: h, w: warn };
+  try { localStorage.setItem(MY, JSON.stringify(m)); } catch (e) {}
+  await openMine(m, true);
 });
 $("cp").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("lk").value); $("cp").textContent = "コピーしたよ"; }
@@ -332,9 +348,11 @@ $("cp").addEventListener("click", async () => {
 $("clr").addEventListener("click", () => {
   if ($("clr").dataset.sure !== "1") { $("clr").dataset.sure = "1"; $("clr").textContent = "本当に消す？"; setTimeout(() => { $("clr").dataset.sure = ""; $("clr").textContent = "ぜんぶ消す"; }, 3000); return; }
   K.forEach(k => $(k).value = ""); photo = null; srcFile = null; showPhoto(null); save();
+  try { localStorage.removeItem(MY); } catch (e) {} made = ""; $("tomy").hidden = true;
   $("clr").dataset.sure = ""; $("clr").textContent = "ぜんぶ消す";
 });
-$("mine").addEventListener("click", () => { clearHash(); route(); });
+$("mine").addEventListener("click", () => { const m = getMine(); if (m) openMine(m); else { clearHash(); route(); } });
+$("tomy").addEventListener("click", () => { const m = getMine(); if (m) openMine(m); });
 document.addEventListener("input", save);
 
 let draft = null, cur = null, made = "", shown = "";
@@ -362,6 +380,8 @@ async function route(force) {
       $("err").textContent = "";
       document.body.classList.add("view");
       $("mq").hidden = h !== made;
+      $("mine").hidden = h === made;
+      $("mine").textContent = getMine() ? "マイページへ" : "自分のプロフもつくる";
       document.title = (d.vals[0] || "My Profile") + " のプロフィール";
       scrollTo(0, 0);
       return;
@@ -375,11 +395,15 @@ async function route(force) {
   document.body.classList.remove("view");
   document.title = "My Profile プロフ帳";
   if (draft) { showPhoto(draft.p); draft = null; }
+  $("tomy").hidden = !getMine();
 }
 addEventListener("hashchange", () => { if (location.hash.slice(1) !== shown) route(); });
 
 load();
-route();
+{
+  const m = getMine(), hh = location.hash.slice(1);
+  if (m && (!hh || hh === m.l)) openMine(m); else route();
+}
 const s = base();
 if (/^https:\/\//.test(s)) { try { $("siteqr").src = qr(s, "M"); $("site").hidden = false; } catch (e) {} }
 }
