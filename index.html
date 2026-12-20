@@ -136,6 +136,7 @@ label.chk input{width:20px;height:20px}
 <h2 class="pop">できたよ！これがあなたのQR</h2>
 <img class="qrimg" id="qr" alt="閲覧用プロフィールのQRコード">
 <p>このQRを読み取ると、上のプロフィールが開きます。画像は長押しで保存してね。</p>
+<p class="note">QRで開くと写真は小さめ、「リンクをコピー」で送ったリンクから開くと写真がきれいに見えます。</p>
 <p class="note" id="warn"></p>
 <input id="lk" readonly aria-label="閲覧用リンク">
 <div class="bar"><button id="cp">リンクをコピー</button></div>
@@ -184,9 +185,9 @@ const dec = s => {
 };
 const pipe = async (b, T) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(T)).arrayBuffer());
 
-async function pack(withPhoto) {
+async function pack(pic) {
   const j = new TextEncoder().encode(JSON.stringify(K.map(k => $(k).value.trim())));
-  const p = withPhoto && photo ? photo : new Uint8Array(0);
+  const p = pic || new Uint8Array(0);
   const raw = new Uint8Array(2 + j.length + p.length);
   raw[0] = j.length >> 8; raw[1] = j.length & 255; raw.set(j, 2); raw.set(p, 2 + j.length);
   if (self.CompressionStream) {
@@ -209,7 +210,7 @@ const inflate = async b => {
   return out;
 };
 async function unpack(h) {
-  if (h.length > 4000) throw Error("too long");
+  if (h.length > 6000) throw Error("too long");
   let raw = dec(h.slice(2));
   if (h[1] === "z") {
     if (!self.DecompressionStream) throw Error("old");
@@ -243,11 +244,12 @@ const load = () => {
     const d = JSON.parse(localStorage.getItem("prof-draft") || "null");
     if (!d) return;
     K.forEach((k, i) => { if (d.v[i] != null && !$(k).value) $(k).value = d.v[i]; });
-    if (d.p) { photo = fromB64(d.p); showPhoto(photo); }
+    if (d.p) { photo = fromB64(d.p); srcFile = new Blob([photo], { type: "image/jpeg" }); showPhoto(photo); }
     $("withph").checked = d.w !== false;
   } catch (e) {}
 };
 
+let srcFile = null;
 // JPEG minus APPn/COM segments (color profile, JFIF, EXIF): these are most of a tiny JPEG's bytes and the image decodes without them.
 const strip = b => {
   if (b[0] !== 0xFF || b[1] !== 0xD8) return b;
@@ -270,7 +272,7 @@ async function shrink(file, budget) {
   if (sh > bmp.height) { sh = bmp.height; sw = sh * 3 / 4; }
   const sx = (bmp.width - sw) / 2, sy = (bmp.height - sh) / 2;
   let best = null;
-  for (const [w, q] of [[120, .55], [108, .5], [96, .5], [96, .4], [84, .4], [72, .4], [60, .35], [48, .3], [36, .3]]) {
+  for (const [w, q] of [[180, .6], [162, .6], [150, .55], [144, .55], [132, .5], [120, .55], [120, .45], [108, .5], [96, .5], [96, .4], [84, .4], [72, .4], [60, .35], [48, .3], [36, .3]]) {
     const c = document.createElement("canvas"); c.width = w; c.height = Math.round(w * 4 / 3);
     const x = c.getContext("2d");
     x.imageSmoothingQuality = "high";
@@ -281,11 +283,10 @@ async function shrink(file, budget) {
   }
   return best;
 }
-let srcFile = null;
 $("phf").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
   srcFile = f;
-  try { photo = await shrink(f, 1500); showPhoto(photo); $("withph").checked = true; save(); } catch (err) {}
+  try { photo = await shrink(f, 3500); showPhoto(photo); $("withph").checked = true; save(); } catch (err) {}
   e.target.value = "";
 });
 
@@ -297,13 +298,19 @@ const base = () => (location.protocol === "https:" && !/claude|anthropic|usercon
 
 $("go").addEventListener("click", async () => {
   if (!$("name").value.trim()) { $("name").focus(); $("name").placeholder = "なまえを書いてね"; return; }
-  let h = await pack($("withph").checked);
-  let warn = "";
-  if (h.length > 2500 && photo && srcFile && $("withph").checked) {
-    photo = await shrink(srcFile, 900); showPhoto(photo); save();
-    h = await pack($("withph").checked);
+  // Two versions: the QR carries a small photo (a QR holds ~2.9 KB), the copied link a sharper one.
+  // The link stays under ~4,800 characters so it fits in one LINE message.
+  const hNo = await pack(null);
+  let h = hNo, hL = hNo, warn = "";
+  if ($("withph").checked && photo) {
+    const src = srcFile || new Blob([photo], { type: "image/jpeg" });
+    const budL = Math.floor((4700 - hNo.length) / 1.36);
+    if (budL >= 300) hL = await pack(photo.length <= budL ? photo : await shrink(src, budL));
+    if (hL.length > 4900) hL = hNo;
+    const budQ = Math.floor((2400 - hNo.length) / 1.36);
+    if (budQ >= 300) { h = await pack(await shrink(src, Math.min(1500, budQ))); if (h.length > 2850) h = hNo; }
+    if (h === hNo) warn = "文字が多いので、QRには写真を入れずに作りました（コピーしたリンクには入っています）。";
   }
-  if (h.length > 2850) { h = await pack(false); warn = "文字が多いので写真は外してQRにしました。"; }
   const url = base() + "#" + h;
   $("err").textContent = "";
   try { $("qr").src = qr(url, "L"); }
@@ -312,10 +319,10 @@ $("go").addEventListener("click", async () => {
     else { $("err").textContent = "文字が多すぎてQRにできませんでした。少し短くしてね。"; return; }
   }
   $("warn").textContent = warn;
-  $("lk").value = url;
-  made = h;
-  try { location.hash = h; } catch (e) {}
-  await route(h);
+  $("lk").value = base() + "#" + hL;
+  made = hL;
+  try { location.hash = hL; } catch (e) {}
+  await route(hL);
 });
 $("cp").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("lk").value); $("cp").textContent = "コピーしたよ"; }
